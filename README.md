@@ -1,3 +1,5 @@
+<p align="right"><a href="README.es.md">Español</a></p>
+
 <div align="center">
 
 # VideoDrop Studio
@@ -12,7 +14,7 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-30557c?style=for-the-badge&logo=postgresql&logoColor=white)
 ![SSE](https://img.shields.io/badge/Server--Sent_Events-111827?style=for-the-badge&logo=icloud&logoColor=white)
 
-**Tags:** `fastapi` · `yt-dlp` · `ffmpeg` · `youtube-downloader` · `captions` · `sse` · `admin-dashboard` · `self-hosted`
+**Tags** · `fastapi` · `yt-dlp` · `ffmpeg` · `youtube-downloader` · `captions` · `sse` · `admin-dashboard` · `self-hosted`
 
 </div>
 
@@ -24,10 +26,38 @@ VideoDrop Studio is a focused web app for preparing YouTube media downloads and 
 
 The app supports audio downloads, video downloads, long-video segmentation, caption extraction, a local admin dashboard, optional account history, and optional operational auditing through PostgreSQL.
 
+## Follow a four-second sample
+
+I used a local color pattern, a 997 Hz test tone and two short lines of captions. A test adapter supplied the source metadata and pointed the downloader at a file on the same machine. The address visible in the test was a placeholder. YouTube was never contacted. The application handled the actual conversion, progress stream and file download.
+
+### 1. Check an unsupported address
+
+I entered `https://example.invalid/prueba`. The page showed `Esa URL no parece de YouTube.` and offered no conversion. Sending an invalid address or an unsupported format to `/api/convert` also returned HTTP 400.
+
+![Unsupported address in the input field](docs/invalid-url.png)
+
+### 2. Inspect the source and choose an output
+
+With the test source loaded, I checked its duration and switched between `Video` and `Audio`. Video offered 360p. Returning to audio selected the 320 kbps MP3 option.
+
+![Four-second clip and MP3 quality choices](docs/format-selection.png)
+
+### 3. Save and check the result
+
+Once the button changed to `Guardar archivo`, I saved the MP3 through the browser and decoded it with FFmpeg. It contained four seconds of audio with the expected tone. Separate API tests covered a 192 kbps MP3 and a 360p MP4. The MP4 matched the original byte for byte. The jobs left the queue after download.
+
+![Download available after conversion](docs/save-mp3.png)
+
+### 4. Compare the captions
+
+The two phrases in the supplied WebVTT track appeared in `Texto extraído del video`. This checks caption extraction. A source without a caption track needs a separate test.
+
+![Text recovered from the local WebVTT track](docs/captions.png)
+
 ## Core Experience
 
 - Paste a YouTube URL.
-- Fetch metadata: title, thumbnail, channel, duration, and available qualities.
+- Check the title, thumbnail, channel, duration and available qualities.
 - Choose audio or video output.
 - Convert through `yt-dlp` and `ffmpeg`.
 - Stream job progress through Server-Sent Events.
@@ -54,7 +84,7 @@ The app supports audio downloads, video downloads, long-video segmentation, capt
 
 ## Responsible Data Handling
 
-VideoDrop is designed for transparent operational auditing, not hidden tracking. Browser telemetry and admin-visible activity must be explicit, visible in the UI/legal text, and handled through documented endpoints.
+VideoDrop is designed for transparent operational auditing. Browser telemetry and admin-visible activity must be explicit, visible in the UI/legal text, and handled through documented endpoints.
 
 Do not commit production secrets, admin entry secrets, session secrets, Sentry DSNs, database URLs, or real service tokens.
 
@@ -74,7 +104,7 @@ Do not commit production secrets, admin entry secrets, session secrets, Sentry D
 ## Project Structure
 
 ```text
-audiodrop-work/
+videodrop/
 ├── app/
 │   ├── main.py              # FastAPI routes and app wiring
 │   ├── audio_service.py     # yt-dlp, ffmpeg, jobs, segments, cleanup
@@ -83,6 +113,7 @@ audiodrop-work/
 │   │   ├── index.html
 │   │   ├── admin.html
 │   │   ├── account.html
+│   │   ├── sentry.html
 │   │   ├── terms.html
 │   │   └── privacy.html
 │   └── static/
@@ -96,7 +127,8 @@ audiodrop-work/
 │   └── install.sh
 ├── requirements.txt
 ├── run.sh
-├── .env.example
+├── docs/
+├── README.es.md
 └── README.md
 ```
 
@@ -122,30 +154,20 @@ audiodrop-work/
 
 ## Local Development
 
-Requirements:
-
-- Python 3.10+
-- `ffmpeg` available in `PATH`
+Use Python 3.10 or newer and make `ffmpeg` available on `PATH`. From the repository root in a POSIX shell, run the following commands.
 
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
-uvicorn app.main:app --host 127.0.0.1 --port 3400 --reload
+python -m pip install -r requirements.txt
+python -m uvicorn main:app --app-dir app --host 127.0.0.1 --port 3400
 ```
 
-Then open:
-
-```text
-http://127.0.0.1:3400
-```
+Open `http://127.0.0.1:3400` and check `/api/health`. The earlier `app.main:app` command failed with `ModuleNotFoundError: No module named 'audio_service'`. Passing `--app-dir app` makes the sibling modules available to Uvicorn. The home page and the health endpoint both returned HTTP 200 in the local test. The port above is an example. The test used a free loopback port.
 
 ## Environment
 
-Use `.env.example` as a safe template. Real values belong in an ignored local file or a protected server environment file.
-
-Important settings:
+This checkout has no `.env.example`. The basic local run needs no credentials. Set optional values in the process environment or a protected service configuration outside Git.
 
 | Variable | Purpose |
 | --- | --- |
@@ -163,8 +185,6 @@ Never commit a filled `.env`, admin secret, database DSN, Sentry DSN, API key, o
 ## Deployment Notes
 
 The repo includes a systemd unit, reverse-proxy template, and install script for a no-Docker deployment.
-
-High-level deployment flow:
 
 1. Install Python, `ffmpeg`, and app dependencies.
 2. Copy the app to the target runtime directory.
@@ -190,7 +210,7 @@ For Server-Sent Events, the reverse proxy should avoid buffering the progress st
 - Filenames are sanitized.
 - URLs are validated before processing.
 - Private or unavailable videos return user-friendly errors.
-- Download jobs are temporary and not intended as long-term storage.
+- Download jobs are temporary. Save the output while it is available.
 - Admin features should be restricted by trusted network controls and environment configuration.
 - reCAPTCHA is optional and only activates when configured.
 
